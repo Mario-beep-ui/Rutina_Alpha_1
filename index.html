@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rutina Alpha 1 | Dashboard</title>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        slate: {
+                            850: '#151f32',
+                            950: '#0b1120'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0b1120; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        /* Timeline Animations */
+        .timeline-item { transition: all 0.3s ease; }
+        .active-block { 
+            background: linear-gradient(145deg, rgba(30, 41, 59, 1) 0%, rgba(15, 23, 42, 1) 100%);
+            border-left: 4px solid #3b82f6; 
+            transform: translateX(4px);
+        }
+        
+        /* Checkbox Styling */
+        .custom-checkbox {
+            appearance: none;
+            width: 1.25rem;
+            height: 1.25rem;
+            border: 2px solid #475569;
+            border-radius: 0.25rem;
+            background-color: transparent;
+            display: inline-block;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .custom-checkbox:checked {
+            background-color: #3b82f6;
+            border-color: #3b82f6;
+        }
+        .custom-checkbox:checked::after {
+            content: '';
+            position: absolute;
+            left: 5px;
+            top: 2px;
+            width: 5px;
+            height: 10px;
+            border: solid white;
+            border-width: 0 2px 2px 0;
+            transform: rotate(45deg);
+        }
+        
+        /* Panic Button Glitch/Warning effect */
+        .panic-active {
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.4);
+            border-color: #ef4444 !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-300 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Navbar / Header -->
+    <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-blue-600/20 p-2 rounded-lg text-blue-400">
+                    <i class="ph ph-activity text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-white tracking-wide">RUTINA ALPHA 1</h1>
+                    <p id="current-date" class="text-sm text-slate-400 font-medium"></p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-6">
+                <!-- Status indicator -->
+                <div class="hidden md:flex items-center gap-2 px-3 py-1.5 bg-slate-800 rounded-full border border-slate-700">
+                    <div id="status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></div>
+                    <span id="status-text" class="text-xs font-semibold uppercase tracking-wider text-slate-300">Monitoreando</span>
+                </div>
+                <!-- Real time clock -->
+                <div class="text-center">
+                    <div id="clock" class="text-3xl font-bold text-white font-mono tracking-tighter">00:00:00</div>
+                    <div id="am-pm" class="text-xs text-slate-400 font-bold">--</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Left Column: Timelines & Tabs (Spans 8 cols) -->
+        <section class="lg:col-span-8 flex flex-col gap-6">
+            
+            <!-- Tabs -->
+            <div class="flex bg-slate-900 p-1 rounded-xl border border-slate-800 overflow-x-auto snap-x">
+                <button onclick="app.switchTab('alpha')" id="tab-alpha" class="tab-btn flex-1 min-w-[120px] snap-center py-2.5 px-4 rounded-lg text-sm font-semibold transition-all duration-200 text-slate-400 hover:text-slate-200">
+                    <i class="ph ph-moon-stars mr-2"></i>Alpha 1 (Jue-Dom)
+                </button>
+                <button onclick="app.switchTab('reset')" id="tab-reset" class="tab-btn flex-1 min-w-[120px] snap-center py-2.5 px-4 rounded-lg text-sm font-semibold transition-all duration-200 text-slate-400 hover:text-slate-200">
+                    <i class="ph ph-arrows-clockwise mr-2"></i>Reset (Lun-Mié)
+                </button>
+                <button onclick="app.switchTab('bridge')" id="tab-bridge" class="tab-btn flex-1 min-w-[120px] snap-center py-2.5 px-4 rounded-lg text-sm font-semibold transition-all duration-200 text-slate-400 hover:text-slate-200">
+                    <i class="ph ph-bridge mr-2"></i>Transición (Jue)
+                </button>
+            </div>
+
+            <!-- Dynamic Timeline Container -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl relative overflow-hidden">
+                <!-- Background decoration -->
+                <div class="absolute top-0 right-0 -mt-16 -mr-16 w-64 h-64 bg-blue-600 opacity-5 rounded-full blur-3xl pointer-events-none"></div>
+                
+                <div class="flex justify-between items-center mb-6">
+                    <h2 id="timeline-title" class="text-lg font-bold text-white flex items-center gap-2">
+                        <i class="ph ph-list-dashes text-blue-400"></i> Flujo del Día
+                    </h2>
+                    <span id="auto-mode-badge" class="px-2 py-1 text-[10px] uppercase font-bold bg-blue-500/10 text-blue-400 rounded border border-blue-500/20">Modo Automático</span>
+                </div>
+
+                <div id="timeline-container" class="relative border-l-2 border-slate-800 ml-4 pl-6 pb-4 flex flex-col gap-6">
+                    <!-- Timeline items injected via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Column: Sidebar (Spans 4 cols) -->
+        <aside class="lg:col-span-4 flex flex-col gap-6">
+            
+            <!-- Panic Button / Emergency -->
+            <div id="panic-card" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg transition-all duration-300">
+                <div class="flex justify-between items-start mb-3">
+                    <div class="flex items-center gap-2 text-rose-400 font-bold">
+                        <i class="ph ph-warning-octagon text-xl"></i>
+                        <span>Protocolo de Emergencia</span>
+                    </div>
+                    <!-- Toggle Switch -->
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="panic-toggle" class="sr-only peer" onchange="app.togglePanic()">
+                        <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-rose-500"></div>
+                    </label>
+                </div>
+                <p class="text-xs text-slate-400 leading-relaxed mb-3">
+                    Paracetamol + Metocarbamol. <strong class="text-rose-300">Uso condicional.</strong> Solo para agotamiento extremo o contractura real (Max 1-2 días/semana). No usar como combustible diario.
+                </p>
+                <div id="panic-status" class="hidden text-xs font-semibold text-rose-400 bg-rose-500/10 p-2 rounded border border-rose-500/20 text-center uppercase tracking-wide">
+                    Protocolo Activo Hoy
+                </div>
+            </div>
+
+            <!-- Daily Checklist -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+                <h3 class="text-md font-bold text-white flex items-center gap-2 mb-4">
+                    <i class="ph ph-check-square-offset text-emerald-400"></i> Hábitos Diarios
+                </h3>
+                <div class="flex flex-col gap-3" id="checklist-container">
+                    <!-- Checkboxes injected via JS to maintain state -->
+                </div>
+                <div class="mt-4 pt-4 border-t border-slate-800 flex justify-between items-center">
+                    <span class="text-xs text-slate-500">Se reinicia a la medianoche</span>
+                    <button onclick="app.resetChecklist()" class="text-xs text-slate-400 hover:text-white underline">Limpiar</button>
+                </div>
+            </div>
+
+            <!-- Dynamic Tips / Notes -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg flex-grow">
+                <h3 class="text-md font-bold text-white flex items-center gap-2 mb-4">
+                    <i class="ph ph-lightbulb text-amber-400"></i> Notas y Directrices
+                </h3>
+                <div class="flex flex-col gap-3">
+                    <div class="p-3 bg-blue-950/30 rounded-lg border border-blue-900/50">
+                        <div class="flex items-center gap-2 text-blue-400 font-semibold text-sm mb-1">
+                            <i class="ph ph-pill"></i> Soporte Químico
+                        </div>
+                        <p class="text-xs text-slate-400">El Multivitamínico va de madrugada, con abundante agua. Genera limpieza celular normal (orina brillante por B2). El Magnesio+Zinc tarda 40 min en actuar, tómalo en la Secuencia de Apagado.</p>
+                    </div>
+                    
+                    <div class="p-3 bg-purple-950/30 rounded-lg border border-purple-900/50">
+                        <div class="flex items-center gap-2 text-purple-400 font-semibold text-sm mb-1">
+                            <i class="ph ph-mask-happy"></i> Descanso Sagrado
+                        </div>
+                        <p class="text-xs text-slate-400">Cuarto completamente oscuro. El uso del antifaz es obligatorio para mitigar luz/calor diurno y evitar cortes en el ciclo REM.</p>
+                    </div>
+
+                    <div class="p-3 bg-amber-950/30 rounded-lg border border-amber-900/50">
+                        <div class="flex items-center gap-2 text-amber-400 font-semibold text-sm mb-1">
+                            <i class="ph ph-shower"></i> Reinicio Térmico
+                        </div>
+                        <p class="text-xs text-slate-400">Solo remojo con agua caliente/tibia post-trabajo profundo. Evita la fricción vigorosa para no alterar el sistema nervioso antes de dormir.</p>
+                    </div>
+                </div>
+            </div>
+            
+        </aside>
+    </main>
+
+    <script>
+        /**
+         * RUTINA ALPHA 1 - CORE LOGIC
+         * Vanilla JS Module Pattern for state management and UI updates.
+         */
+        const app = (function() {
+            // State
+            let currentTab = 'alpha';
+            let clockInterval = null;
+            let currentActiveBlockId = null;
+            
+            // Checklists keys for localStorage
+            const CHECKLIST_KEY = 'alpha1_checklist';
+            const PANIC_KEY = 'alpha1_panic';
+            const DATE_KEY = 'alpha1_date';
+
+            // Habits definition
+            const habits = [
+                { id: 'h_nutri', label: 'Desayuno breve y nutritivo' },
+                { id: 'h_focus', label: '1 Hr Trabajo Profundo (Código/Inglés)' },
+                { id: 'h_mag', label: 'Suplemento: Magnesio + Zinc' },
+                { id: 'h_read', label: 'Lectura física (0 luz azul)' },
+                { id: 'h_sleep', label: 'Antifaz puesto (Cuarto oscuro)' }
+            ];
+
+            // Colors mapping by type for UI
+            const typeColors = {
+                work: { bg: 'bg-blue-500', text: 'text-blue-400', border: 'border-blue-500', icon: 'ph-briefcase' },
+                health: { bg: 'bg-emerald-500', text: 'text-emerald-400', border: 'border-emerald-500', icon: 'ph-heart-beat' },
+                food: { bg: 'bg-orange-500', text: 'text-orange-400', border: 'border-orange-500', icon: 'ph-cooking-pot' },
+                focus: { bg: 'bg-amber-500', text: 'text-amber-400', border: 'border-amber-500', icon: 'ph-code' },
+                rest: { bg: 'bg-slate-400', text: 'text-slate-300', border: 'border-slate-400', icon: 'ph-bathtub' },
+                sleep: { bg: 'bg-purple-500', text: 'text-purple-400', border: 'border-purple-500', icon: 'ph-moon' }
+            };
+
+            // Master Routine Data
+            const routines = {
+                alpha: [
+                    { id: 'a1', start: '19:30', end: '23:59', title: 'Inicio de Jornada', desc: 'Salida de casa hacia el trabajo.', type: 'work' },
+                    { id: 'a2', start: '00:00', end: '00:30', title: 'Alerta de Soporte', desc: 'Multivitamínico (con agua). Mantener energía al 70-80%.', type: 'health' },
+                    { id: 'a3', start: '00:30', end: '09:00', title: 'Turno Nocturno', desc: 'Desarrollo laboral en sitio.', type: 'work' },
+                    { id: 'a4', start: '09:00', end: '09:25', title: 'Ventana de Alimentación', desc: 'Llegada. Preparar y consumir desayuno nutritivo.', type: 'food' },
+                    { id: 'a5', start: '09:30', end: '10:30', title: 'Bloque de Enfoque', desc: 'VS Code / Inglés. Avanzar proyectos. Mente activa.', type: 'focus' },
+                    { id: 'a6', start: '10:30', end: '10:40', title: 'Reinicio Térmico', desc: 'Ducha rápida (5-10m). Solo remojo agua tibia/caliente. Cero fricción.', type: 'rest' },
+                    { id: 'a7', start: '10:40', end: '11:00', title: 'Secuencia de Apagado', desc: 'Pijama. Tomar Magnesio + Zinc. Pendientes escolares ligeros.', type: 'health' },
+                    { id: 'a8', start: '11:00', end: '11:10', title: 'Freno de Emergencia', desc: 'Apagar pantallas. Libro físico/e-ink. Cortar luz azul.', type: 'rest' },
+                    { id: 'a9', start: '11:10', end: '18:00', title: 'Descanso Sagrado', desc: 'Ventana de sueño (7 horas). Cuarto oscuro, uso de antifaz.', type: 'sleep' },
+                    { id: 'a10', start: '18:00', end: '19:30', title: 'Reactivación', desc: 'Despertar, ducha normal, comida fuerte. Preparación.', type: 'food' }
+                ],
+                reset: [
+                    { id: 'r1', start: '09:00', end: '12:00', title: 'Lunes: Reinicio Forzado', desc: 'Dormir solo 2 a 3 horas (sueño ancla) post-turno dominical.', type: 'sleep' },
+                    { id: 'r2', start: '12:00', end: '23:30', title: 'Lunes: Actividad Básica', desc: 'Rendir en básicos, ver a la novia. Evitar siestas largas.', type: 'rest' },
+                    { id: 'r3', start: '23:30', end: '23:59', title: 'Inducción de Sueño', desc: 'Tomar Melatonina. Forzar sueño nocturno profundo.', type: 'health' },
+                    { id: 'r4', start: '00:00', end: '08:30', title: 'Sueño Regular (Mar/Mié)', desc: 'Descanso nocturno normalizado.', type: 'sleep' },
+                    { id: 'r5', start: '08:30', end: '23:30', title: 'Días de Escuela y Código', desc: 'Martes y Miércoles completos para avanzar a tope. Horario normal.', type: 'focus' }
+                ],
+                bridge: [
+                    { id: 'b1', start: '00:00', end: '08:00', title: 'Descanso de Puente', desc: 'Dormir desde las 23:30 del Miércoles.', type: 'sleep' },
+                    { id: 'b2', start: '08:00', end: '12:00', title: 'Sprint Final', desc: 'Pendientes escolares y código. Límite estricto a las 12 PM.', type: 'focus' },
+                    { id: 'b3', start: '12:00', end: '18:00', title: 'Siesta de Carga', desc: 'Bloque largo de sueño para ir renovado al turno de la noche.', type: 'sleep' },
+                    { id: 'b4', start: '18:00', end: '19:30', title: 'Reactivación', desc: 'Despertar, ducha, comida fuerte.', type: 'food' },
+                    { id: 'b5', start: '19:30', end: '23:59', title: 'Inicio de Ciclo Alpha 1', desc: 'Salida al trabajo. Conexión con Rutina Nocturna.', type: 'work' }
+                ]
+            };
+
+            // --- Utilities ---
+            
+            // Get current minutes since 00:00 for easy comparison
+            const getMinutes = (dateObj) => dateObj.getHours() * 60 + dateObj.getMinutes();
+            const timeStrToInt = (timeStr) => {
+                const [h, m] = timeStr.split(':').map(Number);
+                return h * 60 + m;
+            };
+
+            // Handle daily reset in localStorage
+            const checkDailyReset = () => {
+                const today = new Date().toDateString();
+                const savedDate = localStorage.getItem(DATE_KEY);
+                if (savedDate !== today) {
+                    localStorage.setItem(DATE_KEY, today);
+                    localStorage.removeItem(CHECKLIST_KEY);
+                    localStorage.removeItem(PANIC_KEY);
+                }
+            };
+
+            // --- UI Renders ---
+
+            const renderChecklist = () => {
+                const container = document.getElementById('checklist-container');
+                container.innerHTML = '';
+                
+                const savedData = JSON.parse(localStorage.getItem(CHECKLIST_KEY)) || {};
+                
+                habits.forEach(habit => {
+                    const isChecked = savedData[habit.id] ? 'checked' : '';
+                    const lineThrough = savedData[habit.id] ? 'line-through text-slate-500' : 'text-slate-300';
+                    
+                    const html = `
+                        <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-slate-800/50 transition-colors cursor-pointer group">
+                            <input type="checkbox" class="custom-checkbox" id="${habit.id}" ${isChecked} onchange="app.saveChecklist('${habit.id}', this.checked)">
+                            <span id="label-${habit.id}" class="text-sm font-medium ${lineThrough} group-hover:text-white transition-colors">${habit.label}</span>
+                        </label>
+                    `;
+                    container.insertAdjacentHTML('beforeend', html);
+                });
+
+                // Set panic toggle state
+                const panicState = localStorage.getItem(PANIC_KEY) === 'true';
+                const panicToggle = document.getElementById('panic-toggle');
+                panicToggle.checked = panicState;
+                togglePanicUI(panicState);
+            };
+
+            const renderTimeline = (tabKey) => {
+                const container = document.getElementById('timeline-container');
+                container.innerHTML = '';
+                const data = routines[tabKey];
+
+                data.forEach((block, index) => {
+                    const colorSet = typeColors[block.type];
+                    // Format time for display
+                    const timeDisplay = `${block.start} - ${block.end}`;
+                    
+                    const html = `
+                        <div id="block-${block.id}" class="timeline-item relative bg-slate-850 p-4 rounded-xl border border-slate-700 hover:border-slate-600 transition-all">
+                            <!-- Dot -->
+                            <div class="absolute -left-[30px] top-5 w-4 h-4 rounded-full ${colorSet.bg} border-4 border-slate-900 shadow-[0_0_0_1px_rgba(255,255,255,0.1)] z-10 block-dot"></div>
+                            
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="flex-grow">
+                                    <div class="flex items-center gap-2 mb-1">
+                                        <i class="ph ${colorSet.icon} ${colorSet.text} text-lg"></i>
+                                        <span class="text-xs font-bold text-slate-400 tracking-wider">${timeDisplay}</span>
+                                    </div>
+                                    <h3 class="text-base font-bold text-slate-200 mb-1 block-title">${block.title}</h3>
+                                    <p class="text-sm text-slate-400 block-desc">${block.desc}</p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    container.insertAdjacentHTML('beforeend', html);
+                });
+            };
+
+            const updateActiveTabUI = (tabId) => {
+                document.querySelectorAll('.tab-btn').forEach(btn => {
+                    btn.classList.remove('bg-blue-600/10', 'text-blue-400', 'border-b-2', 'border-blue-500', 'pointer-events-none');
+                    btn.classList.add('text-slate-400');
+                });
+                const activeBtn = document.getElementById(`tab-${tabId}`);
+                if(activeBtn) {
+                    activeBtn.classList.remove('text-slate-400');
+                    activeBtn.classList.add('bg-blue-600/10', 'text-blue-400', 'border-b-2', 'border-blue-500', 'pointer-events-none');
+                }
+            };
+
+            // --- Logic ---
+
+            const determineAutoTab = (dateObj) => {
+                const day = dateObj.getDay(); // 0:Sun, 1:Mon, 2:Tue, 3:Wed, 4:Thu, 5:Fri, 6:Sat
+                const hours = dateObj.getHours();
+
+                if (day === 1 || day === 2 || day === 3) {
+                    return 'reset'; // Mon-Wed
+                } else if (day === 4) {
+                    return 'bridge'; // Thu
+                } else {
+                    return 'alpha'; // Fri, Sat, Sun
+                }
+            };
+
+            const highlightCurrentBlock = (now) => {
+                const currentMinutes = getMinutes(now);
+                const day = now.getDay();
+                let activeId = null;
+
+                // Only strictly highlight if the tab matches the current day logic logically
+                // To keep it simple, we highlight based on the currently viewed tab's data
+                const currentData = routines[currentTab];
+                
+                for (let block of currentData) {
+                    const startMin = timeStrToInt(block.start);
+                    const endMin = timeStrToInt(block.end);
+                    
+                    // Specific complex logic could be added per mode, but standard range check:
+                    if (startMin < endMin) {
+                        // Normal block (e.g., 09:00 to 18:00)
+                        if (currentMinutes >= startMin && currentMinutes < endMin) {
+                            activeId = block.id;
+                            break;
+                        }
+                    } else {
+                        // Crosses midnight (e.g. 19:30 to 00:00 - handled as 19:30 to 23:59 in our adjusted data)
+                        // In our adjusted data, I split them to not cross midnight strictly per day to make logic flawless.
+                        // Wait, looking at routines object, I ensured end times don't cross midnight strictly (max 23:59).
+                        if (currentMinutes >= startMin && currentMinutes <= endMin) {
+                            activeId = block.id;
+                            break;
+                        }
+                    }
+                }
+
+                // Apply UI changes
+                if (currentActiveBlockId !== activeId) {
+                    // Remove old active classes
+                    document.querySelectorAll('.timeline-item').forEach(el => {
+                        el.classList.remove('active-block');
+                        const dot = el.querySelector('.block-dot');
+                        if(dot) dot.classList.remove('animate-ping', 'opacity-75');
+                    });
+                    
+                    if (activeId) {
+                        const activeEl = document.getElementById(`block-${activeId}`);
+                        if (activeEl) {
+                            activeEl.classList.add('active-block');
+                            const dot = activeEl.querySelector('.block-dot');
+                            if(dot) {
+                                // Add a pulsing secondary dot behind it for effect
+                                dot.innerHTML = `<div class="absolute inset-0 rounded-full bg-inherit animate-ping opacity-75"></div>`;
+                            }
+                            // Update header status
+                            const title = activeEl.querySelector('.block-title').innerText;
+                            document.getElementById('status-text').innerText = title;
+                            document.getElementById('status-dot').className = 'w-2.5 h-2.5 rounded-full bg-blue-400 animate-pulse';
+                        }
+                    } else {
+                        document.getElementById('status-text').innerText = "Transición / Libre";
+                        document.getElementById('status-dot').className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
+                    }
+                    currentActiveBlockId = activeId;
+                }
+            };
+
+            const tick = () => {
+                const now = new Date();
+                
+                // Format Time
+                let hours = now.getHours();
+                let minutes = now.getMinutes();
+                let seconds = now.getSeconds();
+                const ampm = hours >= 12 ? 'PM' : 'AM';
+                
+                hours = hours % 12;
+                hours = hours ? hours : 12; // the hour '0' should be '12'
+                
+                const strHours = hours.toString().padStart(2, '0');
+                const strMinutes = minutes.toString().padStart(2, '0');
+                const strSeconds = seconds.toString().padStart(2, '0');
+                
+                document.getElementById('clock').innerHTML = `${strHours}:${strMinutes}<span class="text-slate-500 text-2xl">:${strSeconds}</span>`;
+                document.getElementById('am-pm').innerText = ampm;
+
+                // Format Date
+                const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+                let dateStr = now.toLocaleDateString('es-ES', options);
+                dateStr = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
+                document.getElementById('current-date').innerText = dateStr;
+
+                highlightCurrentBlock(now);
+            };
+
+            const togglePanicUI = (isActive) => {
+                const card = document.getElementById('panic-card');
+                const status = document.getElementById('panic-status');
+                if (isActive) {
+                    card.classList.add('panic-active');
+                    status.classList.remove('hidden');
+                } else {
+                    card.classList.remove('panic-active');
+                    status.classList.add('hidden');
+                }
+            };
+
+            // --- Public API ---
+            return {
+                init: function() {
+                    checkDailyReset();
+                    const now = new Date();
+                    currentTab = determineAutoTab(now);
+                    
+                    this.switchTab(currentTab, true);
+                    renderChecklist();
+                    
+                    tick();
+                    clockInterval = setInterval(tick, 1000);
+                },
+
+                switchTab: function(tabId, isAuto = false) {
+                    currentTab = tabId;
+                    currentActiveBlockId = null; // force re-eval of highlight
+                    
+                    updateActiveTabUI(tabId);
+                    renderTimeline(tabId);
+                    
+                    const badge = document.getElementById('auto-mode-badge');
+                    if(isAuto) {
+                        badge.classList.remove('hidden');
+                    } else {
+                        badge.classList.add('hidden');
+                    }
+                    
+                    tick(); // immediate highlight check
+                },
+
+                saveChecklist: function(id, isChecked) {
+                    let data = JSON.parse(localStorage.getItem(CHECKLIST_KEY)) || {};
+                    data[id] = isChecked;
+                    localStorage.setItem(CHECKLIST_KEY, JSON.stringify(data));
+                    
+                    // UI Update
+                    const label = document.getElementById(`label-${id}`);
+                    if (isChecked) {
+                        label.classList.add('line-through', 'text-slate-500');
+                        label.classList.remove('text-slate-300');
+                    } else {
+                        label.classList.remove('line-through', 'text-slate-500');
+                        label.classList.add('text-slate-300');
+                    }
+                },
+
+                resetChecklist: function() {
+                    if(confirm("¿Seguro que deseas reiniciar los hábitos de hoy?")) {
+                        localStorage.removeItem(CHECKLIST_KEY);
+                        renderChecklist();
+                    }
+                },
+
+                togglePanic: function() {
+                    const toggle = document.getElementById('panic-toggle');
+                    const isActive = toggle.checked;
+                    localStorage.setItem(PANIC_KEY, isActive);
+                    togglePanicUI(isActive);
+                }
+            };
+        })();
+
+        // Boot the app
+        document.addEventListener('DOMContentLoaded', () => {
+            app.init();
+        });
+    </script>
+</body>
+</html>
